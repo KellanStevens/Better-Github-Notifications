@@ -30,3 +30,8 @@ run = "npm run icons"
 [tasks.format]
 depends = ["setup"]
 run = "npm run format"
+
+[tasks.test-firefox]
+description = "Test the packaged add-on in a fresh Firefox profile"
+depends = ["setup"]
+run = "npm run test:firefox"

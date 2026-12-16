@@ -29,9 +29,7 @@ function githubLink(anchor: Element | null): URL | undefined {
 
 function parseInbox(html: string): InboxPage {
   // Keep fetched markup inert. Only plain text and validated links reach the panel.
-  const template = document.createElement('template');
-  template.innerHTML = html;
-  const page = template.content;
+  const page = new DOMParser().parseFromString(html, 'text/html');
   const rows = page.querySelectorAll<HTMLElement>(
     '.notifications-list-item, li[data-notification-id], .notification-read, .notification-unread',
   );
