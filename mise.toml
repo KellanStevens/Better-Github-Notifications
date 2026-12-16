@@ -1,6 +1,6 @@
 # From the repository root: mise trust && mise run build
 [tools]
-node = "26.15.0"
+node = "{{ read_file(path='.nvmrc') | trim }}"
 
 [tasks.setup]
 description = "Install the locked npm dependencies"
