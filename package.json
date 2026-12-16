@@ -1,0 +1,28 @@
+{
+  "name": "better-github-notifications",
+  "version": "0.3.0",
+  "scripts": {
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "typecheck": "tsc",
+    "build": "npm run typecheck && esbuild src/content.ts --bundle --target=es2022 --loader:.css=text --loader:.html=text --outfile=extension/content.js",
+    "package": "npm run build && node scripts/package.mjs",
+    "format": "prettier --write src tests scripts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KellanStevens/better-github-notifications.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/KellanStevens/better-github-notifications/issues"
+  },
+  "homepage": "https://github.com/KellanStevens/better-github-notifications",
+  "private": true,
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.0.2"
+  }
+}
