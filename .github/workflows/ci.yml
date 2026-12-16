@@ -28,13 +28,24 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
+          fetch-depth: 2
 
-      - run: npm ci
+      # PR checkouts are merge commits. Compare against the first parent
+      # to cover every commit in the PR. Run tests if the base is unavailable.
+      - name: Detect documentation-only changes
+        id: changes
+        if: matrix.check != 'Build'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          base="${BEFORE:-HEAD^1}"
+          if git diff --quiet --no-renames "$base" HEAD -- . ':(exclude)docs/**' ':(exclude,top)*.md'; then
+            echo "docs=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up npm
+        if: steps.changes.outputs.docs != 'true'
+        uses: KellanStevens/ci/actions/setup-npm@1e22cee1fb15aed8b61d0d48a2e5c9c421c3e702
 
       - name: Check formatting, build and verify tracked extension files
         if: matrix.check == 'Build'
@@ -47,13 +58,51 @@ jobs:
           unzip -t dist/better-github-notifications-firefox.zip
 
       - name: Test the unpacked extension in Chromium
-        if: matrix.check == 'Chromium'
+        if: matrix.check == 'Chromium' && steps.changes.outputs.docs != 'true'
         run: |
-          npx playwright install --with-deps chromium
+          # The hosted image has Chrome's system libraries. Extension tests use
+          # Playwright's full browser, so skip the separate headless shell.
+          npx playwright install --no-shell chromium
           npm test
 
       - name: Test the packaged add-on in Firefox
-        if: matrix.check == 'Firefox'
+        if: matrix.check == 'Firefox' && steps.changes.outputs.docs != 'true'
         run: |
           firefox --version
           npm run test:firefox
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: KellanStevens/ci/actions/setup-npm@1e22cee1fb15aed8b61d0d48a2e5c9c421c3e702
+        with:
+          install: "false"
+      - run: npm audit --audit-level=high
+
+  lint:
+    name: Workflow lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install actionlint
+        env:
+          VERSION: v1.7.12
+          SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl -fsSLo "$archive" \
+            "https://github.com/rhysd/actionlint/releases/download/$VERSION/actionlint_${VERSION#v}_linux_amd64.tar.gz"
+          echo "$SHA256  $archive" | sha256sum -c -
+          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+
+      - name: Lint workflows
+        if: ${{ !cancelled() }}
+        run: '"$RUNNER_TEMP/actionlint" -color'
