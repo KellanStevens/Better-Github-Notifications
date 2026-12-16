@@ -14,9 +14,7 @@
     }
   }
   function parseInbox(html) {
-    const template = document.createElement("template");
-    template.innerHTML = html;
-    const page = template.content;
+    const page = new DOMParser().parseFromString(html, "text/html");
     const rows2 = page.querySelectorAll(
       ".notifications-list-item, li[data-notification-id], .notification-read, .notification-unread"
     );
@@ -134,7 +132,10 @@
   function createPanel() {
     const host2 = document.createElement("div");
     const root2 = host2.attachShadow({ mode: "closed" });
-    root2.innerHTML = `<style>${panel_default}</style>${panel_default2}`;
+    const style = document.createElement("style");
+    style.textContent = panel_default;
+    const panel = new DOMParser().parseFromString(panel_default2, "text/html");
+    root2.append(style, ...panel.body.children);
     function get(id) {
       const element = root2.getElementById(id);
       if (!element) throw new Error("Missing panel element " + id);

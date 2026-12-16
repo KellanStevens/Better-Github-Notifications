@@ -5,7 +5,10 @@ import markup from './panel.html';
 export function createPanel() {
   const host = document.createElement('div');
   const root = host.attachShadow({ mode: 'closed' });
-  root.innerHTML = `<style>${styles}</style>${markup}`;
+  const style = document.createElement('style');
+  style.textContent = styles;
+  const panel = new DOMParser().parseFromString(markup, 'text/html');
+  root.append(style, ...panel.body.children);
   function get(id: string) {
     const element = root.getElementById(id);
     if (!element) throw new Error('Missing panel element ' + id);
