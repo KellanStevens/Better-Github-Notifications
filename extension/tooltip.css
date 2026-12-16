@@ -1,0 +1,36 @@
+/* Override Primer's open popover styles without hiding other header hints. */
+[data-inbox-hover-tooltip] {
+  display: none !important;
+}
+
+/* Replace the current Primer indicator and the older mail-status dot. */
+a[data-inbox-hover-count] {
+  position: relative;
+  overflow: visible !important;
+}
+
+a[data-inbox-hover-count] .mail-status,
+a[data-inbox-hover-count]::before {
+  display: none !important;
+}
+
+a[data-inbox-hover-count]:not([data-inbox-hover-count="0"])::before {
+  content: attr(data-inbox-hover-count) !important;
+  display: grid !important;
+  place-items: center;
+  box-sizing: border-box;
+  position: absolute;
+  z-index: 1;
+  inset: -7px -7px auto auto !important;
+  min-width: 18px;
+  width: max-content !important;
+  height: 18px !important;
+  padding: 0 3px;
+  border: 2px solid var(--bgColor-inset, #fff) !important;
+  border-radius: 999px;
+  background: var(--bgColor-accent-emphasis, #0969da) !important;
+  color: #fff;
+  font: 700 10px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
