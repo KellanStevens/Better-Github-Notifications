@@ -1,0 +1,26 @@
+<section aria-label="GitHub notifications" role="region">
+  <header>
+    Notifications
+    <span id="spinner" hidden role="status" aria-label="Checking notifications"></span>
+    <button id="refresh" aria-label="Refresh notifications" title="Refresh">
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M14 2v4h-4M14 6A6 6 0 1 0 14 10" />
+      </svg>
+    </button>
+  </header>
+  <div id="list">
+    <div id="rows"></div>
+    <div id="status" role="status"></div>
+    <button hidden id="more">Load more</button>
+  </div>
+  <footer><a href="/notifications">View all notifications →</a></footer>
+</section>
