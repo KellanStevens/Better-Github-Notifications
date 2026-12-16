@@ -1,0 +1,32 @@
+# From the repository root: mise trust && mise run build
+[tools]
+node = "26.15.0"
+
+[tasks.setup]
+description = "Install the locked npm dependencies"
+sources = ["package.json", "package-lock.json"]
+outputs = ["node_modules/.package-lock.json", "node_modules/.bin/esbuild", "node_modules/.bin/tsc"]
+run = "npm ci"
+
+[tasks.build]
+depends = ["setup"]
+run = "npm run build"
+
+[tasks.test]
+depends = ["setup"]
+run = [
+  'if [ -z "${CHROMIUM:-}" ]; then npx playwright install chromium; fi',
+  "npm test",
+]
+
+[tasks.package]
+depends = ["setup"]
+run = "npm run package"
+
+[tasks.icons]
+depends = ["setup"]
+run = "npm run icons"
+
+[tasks.format]
+depends = ["setup"]
+run = "npm run format"
