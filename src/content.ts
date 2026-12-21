@@ -3,16 +3,12 @@ import { inboxURL, fetchInbox, InboxError, type InboxItem } from './inbox';
 import { createPanel, row } from './panel';
 import { watchTooltip } from './tooltip';
 
+// The Notifications breadcrumb and navigation menus also link to /notifications.
 const selector = [
+  'a#AppHeader-notifications-button',
   'a#notification-indicator',
-  'a.AppHeader-button[href="/notifications"]',
-  ...['header', '.AppHeader', '.GlobalNav', '[role="banner"]'].flatMap((scope) =>
-    [
-      'a[href="/notifications"]',
-      'a[href^="/notifications?"]',
-      'a[href="https://github.com/notifications"]',
-    ].map((link) => scope + ' ' + link),
-  ),
+  'a[data-target~="notification-indicator.link"]',
+  'a.AppHeader-button:is([href="/notifications"], [href^="/notifications?"], [href="https://github.com/notifications"])',
 ].join(',');
 
 const syncBadge = installBadge(selector);

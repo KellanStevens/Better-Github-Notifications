@@ -34,7 +34,8 @@ test('preview the inbox in Chromium', async (t) => {
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
     let body = `<header style="text-align:right;padding:16px">
-      <a id="inbox" href="/notifications" aria-labelledby="label" data-hotkey="g n"><span>Inbox</span></a>
+      <context-region-crumb style="float:left"><a href="/notifications" aria-current="page">Notifications</a></context-region-crumb>
+      <a id="inbox" data-target="notification-indicator.link" href="/notifications" aria-labelledby="label" data-hotkey="g n"><span>Inbox</span></a>
       <tool-tip for="inbox" id="label">You have no unread notifications</tool-tip>
     </header><tool-tip for="another">Other shortcut</tool-tip>`;
     if (url.pathname === '/notifications') {
@@ -53,7 +54,15 @@ test('preview the inbox in Chromium', async (t) => {
   await page.goto('https://github.com/org/repo');
   await (await prefetched).finished();
   assert.equal(calls, 1);
-  const button = page.locator('header a');
+  const title = page.locator('context-region-crumb a');
+  const button = page.locator('#inbox');
+  await page.locator('#inbox[data-inbox-hover-count="1"]').waitFor();
+  assert.equal(await title.getAttribute('data-inbox-hover-count'), null);
+  await title.hover();
+  await title.press('ArrowDown');
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator('section').count(), 0);
+  assert.equal(calls, 1);
   const panel = page.locator('section');
   await button.hover();
   const first = page.locator('.row.unread');
@@ -159,7 +168,7 @@ test('unread badge replaces the dot before hover and caps at 9+', async (t) => {
       contentType: 'text/html',
       body: `
       <style>.AppHeader-button--hasIndicator::before{content:"";display:block}</style>
-      <header><a class="AppHeader-button--hasIndicator" href="/notifications">Inbox<span class="mail-status unread"></span></a></header>`,
+      <header><a class="AppHeader-button AppHeader-button--hasIndicator" href="/notifications">Inbox<span class="mail-status unread"></span></a></header>`,
     });
   });
   const link = page.locator('header a');
