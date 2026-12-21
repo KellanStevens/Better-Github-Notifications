@@ -60,22 +60,31 @@ The extension relies on GitHub’s page structure. If a GitHub update breaks the
 
 ## Development
 
-From the repository root, use [mise](https://mise.jdx.dev/) to build the extension with the pinned Node.js version.
+Use [mise](https://mise.jdx.dev/) from the repository root for the pinned Node.js version. Tasks install locked npm dependencies as needed. Run `mise tasks` to see the available commands.
 
 ```sh
 mise trust
-mise run build
+mise run preview
 ```
 
-The build task installs npm dependencies when needed. Load the [extension](extension/) folder in your browser, then reload the extension and refresh GitHub after each build.
+The playground opens an isolated Chromium window with simulated GitHub responses. Hover over **Inbox** or focus it and press ↓. Saving TypeScript, HTML or CSS imported by the content script rebuilds the bundle and reloads the page. The playground runs the bundle as a page script for live reload. It needs no GitHub account and doesn't exercise extension permissions.
+
+To work in your own browser, run `mise run dev` and load the [extension](extension/) folder unpacked. After a rebuild, reload the extension and refresh GitHub. Both watch commands skip type checking for speed. Use `mise run typecheck` for a separate check.
+
+### Before opening a pull request
+
+Run `mise run check` for the same checks as the CI Build job. It checks formatting, runs Oxlint and parser tests, regenerates icons, typechecks, bundles, verifies matching package and manifest versions, and tests both ZIPs with `unzip`. It fails if tracked files in `extension/` differ from the Git index. Review and stage any intended generated changes, including `extension/content.js`, then rerun the check. This keeps a fresh checkout ready to load.
+
+Run the browser suites separately for changes to extension behavior. The Chromium tasks install Playwright’s full Chromium browser unless you set `CHROMIUM` to an executable path. The Firefox suite requires desktop Firefox and accepts a `FIREFOX` path override.
 
 | Command | What it does |
 | --- | --- |
-| `mise run build` | Checks TypeScript and bundles the content script |
-| `mise run test` | Runs Chromium tests with simulated GitHub responses |
-| `mise run test-firefox` | Tests the packaged add-on in a fresh Firefox profile. Set `FIREFOX` to override the browser path. |
+| `mise run build` | Checks TypeScript and bundles the content script once |
+| `mise run test-unit` | Runs inbox parser tests without a browser or build |
+| `mise run test` | Tests the unpacked extension in Chromium with simulated GitHub responses |
+| `mise run test-firefox` | Tests the packaged add-on in a fresh Firefox profile |
+| `mise run lint` | Checks source, tests and scripts with Oxlint |
+| `mise run format-check` | Checks formatting without changing files |
+| `mise run format` | Formats the source, tests and scripts |
 | `mise run package` | Creates the Chrome/Safari ZIP and a separate Firefox ZIP in `dist/` |
 | `mise run icons` | Generates PNG icons from the [source SVG](src/icon.svg) |
-| `mise run format` | Formats the source, tests, and scripts |
-
-When changing the TypeScript, HTML, or CSS in `src/`, commit the rebuilt `extension/content.js` alongside your changes so a fresh checkout can load directly in the browser.

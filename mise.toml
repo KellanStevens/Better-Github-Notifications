@@ -8,30 +8,72 @@ sources = ["package.json", "package-lock.json"]
 outputs = ["node_modules/.package-lock.json", "node_modules/.bin/esbuild", "node_modules/.bin/tsc"]
 run = "npm ci"
 
+[tasks.chromium]
+description = "Install Playwright Chromium unless CHROMIUM is set"
+depends = ["setup"]
+run = 'if [ -z "${CHROMIUM:-}" ]; then npx playwright install --no-shell chromium; fi'
+
 [tasks.build]
+description = "Typecheck and bundle the extension"
 depends = ["setup"]
 run = "npm run build"
 
-[tasks.test]
+[tasks.dev]
+description = "Rebuild the content script on save"
 depends = ["setup"]
-run = [
-  'if [ -z "${CHROMIUM:-}" ]; then npx playwright install chromium; fi',
-  "npm test",
-]
+run = "npm run dev"
 
-[tasks.package]
-depends = ["setup"]
-run = "npm run package"
+[tasks.preview]
+description = "Open the live mock inbox in Chromium"
+depends = ["chromium"]
+run = "npm run preview"
 
-[tasks.icons]
+[tasks.check]
+description = "Run the CI build checks and unit tests"
 depends = ["setup"]
-run = "npm run icons"
+run = "npm run check"
+
+[tasks.typecheck]
+description = "Check TypeScript without emitting files"
+depends = ["setup"]
+run = "npm run typecheck"
+
+[tasks.lint]
+description = "Lint source, tests and scripts"
+depends = ["setup"]
+run = "npm run lint"
 
 [tasks.format]
+description = "Format source, tests and scripts"
 depends = ["setup"]
 run = "npm run format"
+
+[tasks.format-check]
+description = "Check formatting without writing files"
+depends = ["setup"]
+run = "npm run format:check"
+
+[tasks.test-unit]
+description = "Run parser tests without a browser"
+depends = ["setup"]
+run = "npm run test:unit"
+
+[tasks.test]
+description = "Test the unpacked extension in Chromium"
+depends = ["chromium"]
+run = "npm run test"
 
 [tasks.test-firefox]
 description = "Test the packaged add-on in a fresh Firefox profile"
 depends = ["setup"]
 run = "npm run test:firefox"
+
+[tasks.package]
+description = "Build and validate versions for both extension ZIPs"
+depends = ["setup"]
+run = "npm run package"
+
+[tasks.icons]
+description = "Generate PNG icons from the source SVG"
+depends = ["setup"]
+run = "npm run icons"

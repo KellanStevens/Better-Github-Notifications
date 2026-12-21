@@ -1,4 +1,4 @@
-import { readActions } from './actions';
+import { readActions } from './actions.ts';
 
 export interface InboxItem {
   id: string;
@@ -30,7 +30,7 @@ function githubLink(anchor: Element | null): URL | undefined {
   }
 }
 
-function parseInbox(html: string): InboxPage {
+export function parseInbox(html: string): InboxPage {
   // Keep fetched markup inert. Never insert fetched elements into the panel.
   const page = new DOMParser().parseFromString(html, 'text/html');
   const rows = page.querySelectorAll<HTMLElement>(
