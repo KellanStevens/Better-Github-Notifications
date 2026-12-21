@@ -200,6 +200,7 @@ footer a {
   }
 }
 .actions button {
+  position: relative;
   display: grid;
   place-items: center;
   padding: 5px;
@@ -209,6 +210,33 @@ footer a {
 .actions button:hover {
   color: var(--fgColor-default, #1f2328);
   background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.action-tip {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--bgColor-emphasis, #3d444d);
+  color: var(--fgColor-onEmphasis, #fff);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.action-tip.above {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+.actions button:last-child .action-tip {
+  left: auto;
+  right: -6px;
+  transform: none;
+}
+.actions button:hover .action-tip,
+#rows:not(:has(.actions button:hover)) button:focus-visible .action-tip {
+  display: block;
 }
 .actions svg {
   width: 16px;

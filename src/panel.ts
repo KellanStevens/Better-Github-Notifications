@@ -55,7 +55,6 @@ const icons = {
 
 function actionButton(action: Action, onAction: (action: Action) => void) {
   const button = document.createElement('button');
-  button.title = action;
   button.setAttribute('aria-label', action);
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 16 16');
@@ -64,7 +63,20 @@ function actionButton(action: Action, onAction: (action: Action) => void) {
   path.setAttribute('d', icons[action]);
   if (action === 'Unsave') path.setAttribute('fill', 'currentColor');
   svg.append(path);
-  button.append(svg);
+  const tip = document.createElement('span');
+  tip.className = 'action-tip';
+  tip.setAttribute('aria-hidden', 'true');
+  tip.textContent = action;
+  button.append(svg, tip);
+
+  function positionTip() {
+    const list = button.closest('#list');
+    if (!list) return;
+    const bounds = list.getBoundingClientRect();
+    const box = button.getBoundingClientRect();
+    tip.classList.toggle('above', box.bottom + 4 + tip.offsetHeight > bounds.bottom);
+  }
+  button.onpointerenter = button.onfocus = positionTip;
   button.onclick = () => onAction(action);
   return button;
 }
