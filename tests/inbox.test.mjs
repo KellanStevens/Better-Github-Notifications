@@ -229,7 +229,7 @@ test('hover and keyboard actions submit only the selected notification', async (
     }
     return route.fulfill({
       contentType: 'text/html',
-      body: '<header style="text-align:right"><a href="/notifications">Inbox</a></header>',
+      body: '<header style="text-align:right"><a id="AppHeader-notifications-button" href="/notifications">Inbox</a></header>',
     });
   });
   await page.goto('https://github.com/org/repo');
@@ -319,7 +319,7 @@ test('optimistic removals survive refresh and roll back independently', async (t
     const body =
       new URL(request.url()).pathname === '/notifications'
         ? (archived ? '' : thread(1)) + thread(2) + thread(3)
-        : '<header><a href="/notifications">Inbox</a></header>';
+        : '<header><a id="AppHeader-notifications-button" href="/notifications">Inbox</a></header>';
     await route.fulfill({ contentType: 'text/html', body });
   });
   await page.goto('https://github.com/org/repo');

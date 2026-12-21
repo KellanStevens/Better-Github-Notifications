@@ -54,6 +54,10 @@ test(
         socket.send(JSON.stringify({ id, method, params }));
       });
     }
+    const saveForm = `<form method="post" action="/notifications/beta/star">
+      <input type="hidden" name="notification_ids[]" value="1">
+      <input type="hidden" name="authenticity_token" value="token">
+    </form>`;
     let checks = 0;
     const posts = [];
     socket.onmessage = ({ data }) => {
@@ -70,13 +74,16 @@ test(
       const inbox = url.includes('/notifications');
       if (url === 'https://github.com/notifications') checks++;
       const body = inbox
-        ? '<li class="notification-unread" data-notification-id="1"><a href="/org/repo/issues/7">Firefox thread</a><form method="post" action="/notifications/beta/star"><input type="hidden" name="notification_ids[]" value="1"><input type="hidden" name="authenticity_token" value="token"></form></li>'
+        ? '<li class="notification-unread" data-notification-id="1"><a href="/org/repo/issues/7">Firefox thread</a></li>'
         : '<header><a style="display:block;width:80px;height:30px" href="/notifications">Inbox</a></header>';
       void send('network.provideResponse', {
         request: token,
         statusCode: 200,
         headers: [{ name: 'Content-Type', value: { type: 'string', value: 'text/html' } }],
-        body: { type: 'string', value: body },
+        body: {
+          type: 'string',
+          value: inbox && !posts.length ? body.replace('</li>', saveForm + '</li>') : body,
+        },
       });
     };
     await send('session.new', { capabilities: {} });
