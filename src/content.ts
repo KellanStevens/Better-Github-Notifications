@@ -1,3 +1,4 @@
+import { submitAction, type Action } from './actions';
 import { installBadge } from './badge';
 import { inboxURL, fetchInbox, InboxError, type InboxItem } from './inbox';
 import { createPanel, row } from './panel';
@@ -31,7 +32,7 @@ let generation = 0;
 let loading = false;
 let pendingRefresh = false;
 let loadedPages = 0;
-const rendered = new Map<string, { item: InboxItem; link: HTMLAnchorElement }>();
+const rendered = new Map<string, { item: InboxItem; element: HTMLElement }>();
 
 rows.addEventListener('click', (event) => {
   if (event.target instanceof Element && event.target.closest('a')) close();
@@ -43,7 +44,7 @@ function reconcile(items: InboxItem[], append: boolean) {
   if (!append) {
     for (const [id, entry] of rendered) {
       if (!incoming.has(id)) {
-        entry.link.remove();
+        entry.element.remove();
         rendered.delete(id);
       }
     }
@@ -52,17 +53,47 @@ function reconcile(items: InboxItem[], append: boolean) {
   for (const [id, item] of incoming) {
     const existing = rendered.get(id);
     if (append && existing) continue;
-    let link = existing?.link;
-    if (!link || JSON.stringify(existing?.item) !== JSON.stringify(item)) {
-      link = row(item);
-      const focused = existing && root.activeElement === existing.link;
-      if (existing?.link === cursor) cursor = link;
-      existing?.link.replaceWith(link);
-      if (focused) link.focus({ preventScroll: true });
-      rendered.set(id, { item, link });
+    let element = existing?.element;
+    if (
+      !element ||
+      !existing ||
+      JSON.stringify(existing.item) !== JSON.stringify(item) ||
+      [...existing.item.actions.keys()].join() !== [...item.actions.keys()].join()
+    ) {
+      element = row(item, (action) => void act(id, action));
+      const focused = existing?.element.contains(root.activeElement);
+      if (existing?.element === cursor) cursor = element;
+      existing?.element.replaceWith(element);
+      if (focused) element.querySelector('a')?.focus({ preventScroll: true });
     }
-    if (link !== cursor) rows.insertBefore(link, cursor);
-    cursor = link.nextElementSibling;
+    // Keep fresh form tokens even when the visible row hasn't changed.
+    rendered.set(id, { item, element });
+    if (element !== cursor) rows.insertBefore(element, cursor);
+    cursor = element.nextElementSibling;
+  }
+}
+
+async function act(id: string, action: Action) {
+  checkAccount();
+  const entry = rendered.get(id);
+  const token = entry?.item.actions.get(action);
+  if (!entry || !token || entry.element.hasAttribute('aria-busy')) return;
+  const current = generation;
+  const { element } = entry;
+  element.querySelector('.action-error')?.remove();
+  element.setAttribute('aria-busy', 'true');
+  try {
+    await submitAction(action, id, token);
+    if (current === generation) await load('refresh');
+  } catch {
+    if (current !== generation) return;
+    const error = document.createElement('div');
+    error.className = 'action-error';
+    error.setAttribute('role', 'alert');
+    error.textContent = 'Couldn’t update this notification. Refresh and try again.';
+    rendered.get(id)?.element.append(error);
+  } finally {
+    element.removeAttribute('aria-busy');
   }
 }
 

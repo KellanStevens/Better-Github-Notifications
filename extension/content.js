@@ -1,5 +1,48 @@
 "use strict";
 (() => {
+  // src/actions.ts
+  var paths = {
+    "Mark as done": "/notifications/beta/archive",
+    Unsubscribe: "/notifications/beta/unsubscribe",
+    Save: "/notifications/beta/star",
+    Unsave: "/notifications/beta/unstar"
+  };
+  function readActions(row2) {
+    const actions = /* @__PURE__ */ new Map();
+    const id = row2.dataset.notificationId;
+    if (!id) return actions;
+    const names = [
+      "Mark as done",
+      "Unsubscribe",
+      row2.classList.contains("notification-starred") ? "Unsave" : "Save"
+    ];
+    for (const name of names) {
+      for (const form of row2.querySelectorAll(`form[action="${paths[name]}"]`)) {
+        if (form.method !== "post") continue;
+        const data = new FormData(form);
+        const ids = data.getAll("notification_ids[]");
+        const token = data.get("authenticity_token");
+        if (ids.length === 1 && ids[0] === id && typeof token === "string" && token) {
+          actions.set(name, token);
+          break;
+        }
+      }
+    }
+    return actions;
+  }
+  async function submitAction(action, id, token) {
+    const response = await fetch(new URL(paths[action], location.origin), {
+      method: "POST",
+      body: new URLSearchParams({ authenticity_token: token, "notification_ids[]": id }),
+      mode: "same-origin",
+      credentials: "same-origin",
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+      signal: AbortSignal.timeout(12e3)
+    });
+    if (!response.ok || ["/login", "/session"].includes(new URL(response.url).pathname))
+      throw new Error("Notification update failed");
+  }
+
   // src/inbox.ts
   var InboxError = class extends Error {
   };
@@ -26,6 +69,7 @@
       const title = clean(row2.querySelector(".markdown-title, .notification-list-item-title")) || clean(link);
       if (!url || !title) throw new InboxError("GitHub\u2019s inbox format has changed.");
       items.push({
+        actions: readActions(row2),
         id: row2.dataset.notificationId || url.href,
         href: url.href,
         title,
@@ -123,7 +167,7 @@
   }
 
   // src/panel.css
-  var panel_default = ":host {\n  all: initial;\n  position: fixed;\n  z-index: 2147483647;\n  width: min(390px, calc(100vw - 24px));\n  color: var(--fgColor-default, #1f2328);\n  font:\n    14px/1.45 -apple-system,\n    BlinkMacSystemFont,\n    'Segoe UI',\n    sans-serif;\n  --muted: var(--fgColor-muted, #59636e);\n  --line: var(--borderColor-default, #d1d9e0);\n  --hover: var(--bgColor-muted, #f6f8fa);\n  --blue: var(--fgColor-accent, #0969da);\n}\nsection {\n  display: flex;\n  flex-direction: column;\n  max-height: inherit;\n  overflow: hidden;\n  background: var(--bgColor-overlay, var(--bgColor-default, #fff));\n  border: 1px solid var(--line);\n  border-radius: 13px;\n  box-shadow:\n    0 12px 36px #0003,\n    0 2px 6px #0001;\n  animation: show 0.14s ease-out;\n}\n@keyframes show {\n  from {\n    opacity: 0;\n    transform: translateY(-5px);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  section {\n    animation: none;\n  }\n}\nheader,\nfooter,\n.meta {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\nheader {\n  padding: 11px 14px 11px 16px;\n  border-bottom: 1px solid var(--line);\n  font-weight: 600;\n}\nbutton,\na {\n  font: inherit;\n  color: inherit;\n  cursor: pointer;\n  background: none;\n  border: 0;\n  text-decoration: none;\n}\nbutton {\n  border-radius: 6px;\n  padding: 6px 10px;\n  font-size: 12px;\n  font-weight: 500;\n}\nbutton:hover,\na:hover {\n  background: var(--hover);\n}\n:focus-visible {\n  outline: 2px solid var(--blue);\n  outline-offset: -2px;\n}\n#refresh {\n  margin-left: auto;\n  display: flex;\n  padding: 6px;\n  color: var(--muted);\n}\n#refresh:disabled {\n  opacity: 0.5;\n  cursor: wait;\n}\n#list {\n  overflow: auto;\n  overscroll-behavior: contain;\n}\n.row {\n  display: block;\n  padding: 12px 16px 12px 28px;\n  position: relative;\n  overflow-wrap: anywhere;\n}\n.row + .row {\n  border-top: 1px solid var(--borderColor-muted, var(--line));\n}\n.meta {\n  color: var(--muted);\n  font-size: 12px;\n  margin-bottom: 3px;\n}\n.context {\n  white-space: nowrap;\n  text-overflow: ellipsis;\n  overflow: hidden;\n}\ntime {\n  margin-left: auto;\n  white-space: nowrap;\n}\n.unread {\n  font-weight: 600;\n}\n.unread .meta {\n  font-weight: 400;\n}\n.unread::before {\n  content: '';\n  position: absolute;\n  left: 11px;\n  top: 17px;\n  width: 8px;\n  height: 8px;\n  border-radius: 50%;\n  background: var(--bgColor-accent-emphasis, #0969da);\n}\n#status {\n  text-align: center;\n  color: var(--muted);\n  font-size: 13px;\n  padding: 25px 14px;\n}\n#status:empty {\n  display: none;\n}\nfooter {\n  border-top: 1px solid var(--line);\n  justify-content: center;\n  font-size: 13px;\n  color: var(--blue);\n  font-weight: 500;\n}\nfooter a {\n  padding: 12px;\n  text-align: center;\n  flex: 1;\n}\n#more {\n  width: 100%;\n  color: var(--blue);\n  padding: 12px;\n}\n#spinner {\n  width: 11px;\n  height: 11px;\n  border: 2px solid var(--line);\n  border-top-color: var(--blue);\n  border-radius: 50%;\n  animation: spin 0.75s linear infinite;\n}\n@keyframes spin {\n  to {\n    transform: rotate(360deg);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  #spinner {\n    animation: none;\n  }\n}\n";
+  var panel_default = ":host {\n  all: initial;\n  position: fixed;\n  z-index: 2147483647;\n  width: min(390px, calc(100vw - 24px));\n  color: var(--fgColor-default, #1f2328);\n  font:\n    14px/1.45 -apple-system,\n    BlinkMacSystemFont,\n    'Segoe UI',\n    sans-serif;\n  --muted: var(--fgColor-muted, #59636e);\n  --line: var(--borderColor-default, #d1d9e0);\n  --hover: var(--bgColor-muted, #f6f8fa);\n  --blue: var(--fgColor-accent, #0969da);\n}\nsection {\n  display: flex;\n  flex-direction: column;\n  max-height: inherit;\n  overflow: hidden;\n  background: var(--bgColor-overlay, var(--bgColor-default, #fff));\n  border: 1px solid var(--line);\n  border-radius: 13px;\n  box-shadow:\n    0 12px 36px #0003,\n    0 2px 6px #0001;\n  animation: show 0.14s ease-out;\n}\n@keyframes show {\n  from {\n    opacity: 0;\n    transform: translateY(-5px);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  section {\n    animation: none;\n  }\n}\nheader,\nfooter,\n.meta {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\nheader {\n  padding: 11px 14px 11px 16px;\n  border-bottom: 1px solid var(--line);\n  font-weight: 600;\n}\nbutton,\na {\n  font: inherit;\n  color: inherit;\n  cursor: pointer;\n  background: none;\n  border: 0;\n  text-decoration: none;\n}\nbutton {\n  border-radius: 6px;\n  padding: 6px 10px;\n  font-size: 12px;\n  font-weight: 500;\n}\nbutton:hover,\na:hover {\n  background: var(--hover);\n}\n:focus-visible {\n  outline: 2px solid var(--blue);\n  outline-offset: -2px;\n}\n#refresh {\n  margin-left: auto;\n  display: flex;\n  padding: 6px;\n  color: var(--muted);\n}\n#refresh:disabled {\n  opacity: 0.5;\n  cursor: wait;\n}\n#list {\n  overflow: auto;\n  overscroll-behavior: contain;\n}\n.row {\n  display: block;\n  padding: 12px 16px 12px 28px;\n  position: relative;\n  overflow-wrap: anywhere;\n}\n.entry + .entry {\n  border-top: 1px solid var(--borderColor-muted, var(--line));\n}\n.meta {\n  color: var(--muted);\n  font-size: 12px;\n  margin-bottom: 3px;\n}\n.context {\n  white-space: nowrap;\n  text-overflow: ellipsis;\n  overflow: hidden;\n}\ntime {\n  margin-left: auto;\n  white-space: nowrap;\n}\n.unread {\n  font-weight: 600;\n}\n.unread .meta {\n  font-weight: 400;\n}\n.unread::before {\n  content: '';\n  position: absolute;\n  left: 11px;\n  top: 17px;\n  width: 8px;\n  height: 8px;\n  border-radius: 50%;\n  background: var(--bgColor-accent-emphasis, #0969da);\n}\n#status {\n  text-align: center;\n  color: var(--muted);\n  font-size: 13px;\n  padding: 25px 14px;\n}\n#status:empty {\n  display: none;\n}\nfooter {\n  border-top: 1px solid var(--line);\n  justify-content: center;\n  font-size: 13px;\n  color: var(--blue);\n  font-weight: 500;\n}\nfooter a {\n  padding: 12px;\n  text-align: center;\n  flex: 1;\n}\n#more {\n  width: 100%;\n  color: var(--blue);\n  padding: 12px;\n}\n#spinner {\n  width: 11px;\n  height: 11px;\n  border: 2px solid var(--line);\n  border-top-color: var(--blue);\n  border-radius: 50%;\n  animation: spin 0.75s linear infinite;\n}\n@keyframes spin {\n  to {\n    transform: rotate(360deg);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  #spinner {\n    animation: none;\n  }\n}\n\n.entry {\n  position: relative;\n}\n.entry:hover,\n.entry:focus-within {\n  background: var(--hover);\n}\n.actions {\n  display: flex;\n  opacity: 0;\n  pointer-events: none;\n  position: absolute;\n  top: 6px;\n  right: 12px;\n  gap: 4px;\n}\n.entry:is(:hover, :focus-within, [aria-busy]) {\n  .actions {\n    opacity: 1;\n    pointer-events: auto;\n  }\n  &:has(.actions) .meta {\n    padding-right: 90px;\n  }\n  &:has(.actions) time {\n    display: none;\n  }\n}\n.actions button {\n  display: grid;\n  place-items: center;\n  padding: 5px;\n  color: var(--muted);\n  background: color-mix(in srgb, currentColor 10%, transparent);\n}\n.actions button:hover {\n  color: var(--fgColor-default, #1f2328);\n  background: color-mix(in srgb, currentColor 18%, transparent);\n}\n.actions svg {\n  width: 16px;\n  height: 16px;\n  stroke: currentColor;\n  fill: none;\n  stroke-width: 1.5;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n}\n.entry[aria-busy] button {\n  cursor: wait;\n  opacity: 0.5;\n}\n.action-error {\n  padding: 0 16px 8px 28px;\n  font-size: 12px;\n  color: var(--fgColor-danger, #cf222e);\n}\n";
 
   // src/panel.html
   var panel_default2 = '<section aria-label="GitHub notifications" role="region">\n  <header>\n    Notifications\n    <span id="spinner" hidden role="status" aria-label="Checking notifications"></span>\n    <button id="refresh" aria-label="Refresh notifications" title="Refresh">\n      <svg\n        width="16"\n        height="16"\n        viewBox="0 0 16 16"\n        fill="none"\n        stroke="currentColor"\n        stroke-width="1.6"\n        stroke-linecap="round"\n        stroke-linejoin="round"\n      >\n        <path d="M14 2v4h-4M14 6A6 6 0 1 0 14 10" />\n      </svg>\n    </button>\n  </header>\n  <div id="list">\n    <div id="rows"></div>\n    <div id="status" role="status"></div>\n    <button hidden id="more">Load more</button>\n  </div>\n  <footer><a href="/notifications">View all notifications \u2192</a></footer>\n</section>\n';
@@ -170,7 +214,30 @@
     }
     return "now";
   }
-  function row(item) {
+  var icons = {
+    "Mark as done": "M2.5 8.5 6 12l7.5-8",
+    Unsubscribe: "M2 2l12 12M5 3.2A4.5 4.5 0 0 1 12.5 6v2M3.5 6v2L2 11h7M6.5 13.5a2 2 0 0 0 3 0",
+    Save: "M4 2h8v12l-4-3-4 3z",
+    Unsave: "M4 2h8v12l-4-3-4 3z"
+  };
+  function actionButton(action, onAction) {
+    const button = document.createElement("button");
+    button.title = action;
+    button.setAttribute("aria-label", action);
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(svg.namespaceURI, "path");
+    path.setAttribute("d", icons[action]);
+    if (action === "Unsave") path.setAttribute("fill", "currentColor");
+    svg.append(path);
+    button.append(svg);
+    button.onclick = () => onAction(action);
+    return button;
+  }
+  function row(item, onAction) {
+    const entry = document.createElement("div");
+    entry.className = "entry";
     const link = document.createElement("a");
     link.className = item.unread ? "row unread" : "row";
     link.href = item.href;
@@ -189,7 +256,14 @@
     }
     link.append(meta, item.title);
     if (item.unread) link.setAttribute("aria-label", "Unread, " + item.context + ", " + item.title);
-    return link;
+    entry.append(link);
+    if (item.actions.size) {
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      for (const action of item.actions.keys()) actions.append(actionButton(action, onAction));
+      entry.append(actions);
+    }
+    return entry;
   }
 
   // src/tooltip.ts
@@ -267,7 +341,7 @@
     if (!append) {
       for (const [id, entry] of rendered) {
         if (!incoming.has(id)) {
-          entry.link.remove();
+          entry.element.remove();
           rendered.delete(id);
         }
       }
@@ -276,17 +350,40 @@
     for (const [id, item] of incoming) {
       const existing = rendered.get(id);
       if (append && existing) continue;
-      let link = existing?.link;
-      if (!link || JSON.stringify(existing?.item) !== JSON.stringify(item)) {
-        link = row(item);
-        const focused = existing && root.activeElement === existing.link;
-        if (existing?.link === cursor) cursor = link;
-        existing?.link.replaceWith(link);
-        if (focused) link.focus({ preventScroll: true });
-        rendered.set(id, { item, link });
+      let element = existing?.element;
+      if (!element || !existing || JSON.stringify(existing.item) !== JSON.stringify(item) || [...existing.item.actions.keys()].join() !== [...item.actions.keys()].join()) {
+        element = row(item, (action) => void act(id, action));
+        const focused = existing?.element.contains(root.activeElement);
+        if (existing?.element === cursor) cursor = element;
+        existing?.element.replaceWith(element);
+        if (focused) element.querySelector("a")?.focus({ preventScroll: true });
       }
-      if (link !== cursor) rows.insertBefore(link, cursor);
-      cursor = link.nextElementSibling;
+      rendered.set(id, { item, element });
+      if (element !== cursor) rows.insertBefore(element, cursor);
+      cursor = element.nextElementSibling;
+    }
+  }
+  async function act(id, action) {
+    checkAccount();
+    const entry = rendered.get(id);
+    const token = entry?.item.actions.get(action);
+    if (!entry || !token || entry.element.hasAttribute("aria-busy")) return;
+    const current = generation;
+    const { element } = entry;
+    element.querySelector(".action-error")?.remove();
+    element.setAttribute("aria-busy", "true");
+    try {
+      await submitAction(action, id, token);
+      if (current === generation) await load("refresh");
+    } catch {
+      if (current !== generation) return;
+      const error = document.createElement("div");
+      error.className = "action-error";
+      error.setAttribute("role", "alert");
+      error.textContent = "Couldn\u2019t update this notification. Refresh and try again.";
+      rendered.get(id)?.element.append(error);
+    } finally {
+      element.removeAttribute("aria-busy");
     }
   }
   async function load(mode) {

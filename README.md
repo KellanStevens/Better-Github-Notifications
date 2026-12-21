@@ -46,6 +46,7 @@ Safari removes temporary extensions when you quit Safari or after 24 hours, whic
 ## Using the preview
 
 - **Check for updates.** The panel shows prefetched threads while a small spinner indicates a refresh. Unchanged rows stay in place. Use the refresh button to check again.
+- **Manage a thread.** Hover over a notification or focus its link with the keyboard to reveal **Mark as done**, **Unsubscribe**, and **Save** or **Unsave**. Selecting an action updates your GitHub inbox.
 - **Browse older threads.** Scroll to **Load more** or select **View all notifications** to open the full inbox.
 - **Use the keyboard.** Focus the inbox icon and press <kbd>↓</kbd> to open the panel. Navigate with <kbd>Tab</kbd> and <kbd>Shift</kbd> + <kbd>Tab</kbd>. Press <kbd>Esc</kbd> to close it.
 

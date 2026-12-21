@@ -5,7 +5,7 @@ import { mkdtemp, cp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-test('preview the inbox in Chromium', async (t) => {
+async function previewPage(t) {
   // Expose the panel to Playwright locators only in the temporary test build.
   const dir = await mkdtemp(join(tmpdir(), 'inbox-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -20,6 +20,11 @@ test('preview the inbox in Chromium', async (t) => {
   t.after(() => browser.close());
   const page = await browser.newPage();
   page.setDefaultTimeout(4000);
+  return page;
+}
+
+test('preview the inbox in Chromium', async (t) => {
+  const page = await previewPage(t);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   let calls = 0;
@@ -179,4 +184,91 @@ test('unread badge replaces the dot before hover and caps at 9+', async (t) => {
   await link.evaluate((el) => el.setAttribute('data-notification-indicator', 'icon'));
   await page.locator('header a:not([data-inbox-hover-count])').waitFor();
   assert.equal(await link.evaluate((el) => getComputedStyle(el, '::before').display), 'block');
+});
+
+test('hover and keyboard actions submit only the selected notification', async (t) => {
+  const page = await previewPage(t);
+  let saved = false;
+  let done = false;
+  let fail = true;
+  let revision = 0;
+  const posts = [];
+  function thread(id) {
+    const forms = ['archive', 'unsubscribe', 'star', 'unstar']
+      .map(
+        (op) => `
+      <form method="post" action="/notifications/beta/${op}">
+        <input type="hidden" name="authenticity_token" value="${op}-${revision}">
+        <input type="hidden" name="notification_ids[]" value="${id === 3 ? 2 : id}">
+        <button type="submit"></button>
+      </form>`,
+      )
+      .join('');
+    return `<li data-notification-id="${id}" class="notification-unread ${saved && id === 1 ? 'notification-starred' : ''}">
+      <a class="notification-list-item-link" href="/org/repo/issues/${id}">Thread ${id}</a>
+      <relative-time datetime="2026-01-01"></relative-time>
+      ${forms}</li>`;
+  }
+  await page.route('**/*', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === 'POST') {
+      const data = new URLSearchParams(request.postData());
+      posts.push([url.pathname, data.getAll('notification_ids[]'), data.get('authenticity_token')]);
+      if (fail) return route.fulfill({ status: 422 });
+      saved = url.pathname.endsWith('/star');
+      done = url.pathname.endsWith('/archive');
+      return route.fulfill({ status: 204 });
+    }
+    if (url.pathname === '/notifications') {
+      if (!url.search) revision++;
+      return route.fulfill({
+        contentType: 'text/html',
+        body: (done ? '' : thread(1)) + thread(2) + thread(3),
+      });
+    }
+    return route.fulfill({
+      contentType: 'text/html',
+      body: '<header style="text-align:right"><a href="/notifications">Inbox</a></header>',
+    });
+  });
+  await page.goto('https://github.com/org/repo');
+  await page.locator('header a').hover();
+  const first = page.locator('.entry').first();
+  await first.hover();
+  await page.locator('#spinner').waitFor({ state: 'hidden' });
+  const buttons = page.locator('.actions button');
+  assert.equal(
+    await buttons.evaluateAll(
+      (nodes) =>
+        nodes.filter((node) => getComputedStyle(node.parentElement).opacity === '1').length,
+    ),
+    3,
+  );
+  assert.equal(await page.locator('.entry').last().locator('button').count(), 0);
+  assert.equal(await first.locator('time').isVisible(), false);
+  const height = (await first.boundingBox()).height;
+  await page.locator('.row').nth(1).hover();
+  assert.equal(await first.locator('time').isVisible(), true);
+  assert.equal((await first.boundingBox()).height, height);
+  assert.equal(posts.length, 0);
+  await first.locator('a').focus();
+  await page.keyboard.press('Tab');
+  assert.equal(await first.locator('button:focus').getAttribute('aria-label'), 'Mark as done');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await first.getByRole('alert').waitFor();
+  assert.deepEqual(posts, [['/notifications/beta/unsubscribe', ['1'], 'unsubscribe-' + revision]]);
+  fail = false;
+  await first.getByRole('button', { name: 'Save', exact: true }).click();
+  await first.getByRole('button', { name: 'Unsave' }).click();
+  await first.getByRole('button', { name: 'Save', exact: true }).waitFor();
+  await first.getByRole('button', { name: 'Mark as done' }).click();
+  await page.getByText('Thread 1').waitFor({ state: 'detached' });
+  assert.deepEqual(
+    posts.map((post) => post[0].split('/').pop()),
+    ['unsubscribe', 'star', 'unstar', 'archive'],
+  );
+  assert.equal(await page.locator('header a').getAttribute('data-inbox-hover-count'), '2');
+  assert.equal(page.url(), 'https://github.com/org/repo');
 });

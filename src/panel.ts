@@ -1,3 +1,4 @@
+import type { Action } from './actions';
 import type { InboxItem } from './inbox';
 import styles from './panel.css';
 import markup from './panel.html';
@@ -45,7 +46,32 @@ function age(date: string) {
   return 'now';
 }
 
-export function row(item: InboxItem) {
+const icons = {
+  'Mark as done': 'M2.5 8.5 6 12l7.5-8',
+  Unsubscribe: 'M2 2l12 12M5 3.2A4.5 4.5 0 0 1 12.5 6v2M3.5 6v2L2 11h7M6.5 13.5a2 2 0 0 0 3 0',
+  Save: 'M4 2h8v12l-4-3-4 3z',
+  Unsave: 'M4 2h8v12l-4-3-4 3z',
+};
+
+function actionButton(action: Action, onAction: (action: Action) => void) {
+  const button = document.createElement('button');
+  button.title = action;
+  button.setAttribute('aria-label', action);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(svg.namespaceURI, 'path');
+  path.setAttribute('d', icons[action]);
+  if (action === 'Unsave') path.setAttribute('fill', 'currentColor');
+  svg.append(path);
+  button.append(svg);
+  button.onclick = () => onAction(action);
+  return button;
+}
+
+export function row(item: InboxItem, onAction: (action: Action) => void) {
+  const entry = document.createElement('div');
+  entry.className = 'entry';
   const link = document.createElement('a');
   link.className = item.unread ? 'row unread' : 'row';
   link.href = item.href;
@@ -64,5 +90,12 @@ export function row(item: InboxItem) {
   }
   link.append(meta, item.title);
   if (item.unread) link.setAttribute('aria-label', 'Unread, ' + item.context + ', ' + item.title);
-  return link;
+  entry.append(link);
+  if (item.actions.size) {
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    for (const action of item.actions.keys()) actions.append(actionButton(action, onAction));
+    entry.append(actions);
+  }
+  return entry;
 }

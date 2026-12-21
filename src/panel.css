@@ -93,7 +93,7 @@ a:hover {
   position: relative;
   overflow-wrap: anywhere;
 }
-.row + .row {
+.entry + .entry {
   border-top: 1px solid var(--borderColor-muted, var(--line));
 }
 .meta {
@@ -169,4 +169,62 @@ footer a {
   #spinner {
     animation: none;
   }
+}
+
+.entry {
+  position: relative;
+}
+.entry:hover,
+.entry:focus-within {
+  background: var(--hover);
+}
+.actions {
+  display: flex;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 6px;
+  right: 12px;
+  gap: 4px;
+}
+.entry:is(:hover, :focus-within, [aria-busy]) {
+  .actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  &:has(.actions) .meta {
+    padding-right: 90px;
+  }
+  &:has(.actions) time {
+    display: none;
+  }
+}
+.actions button {
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  color: var(--muted);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.actions button:hover {
+  color: var(--fgColor-default, #1f2328);
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.actions svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.entry[aria-busy] button {
+  cursor: wait;
+  opacity: 0.5;
+}
+.action-error {
+  padding: 0 16px 8px 28px;
+  font-size: 12px;
+  color: var(--fgColor-danger, #cf222e);
 }
