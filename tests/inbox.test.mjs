@@ -374,3 +374,48 @@ test('optimistic removals survive refresh and roll back independently', async (t
   await visible.first().waitFor();
   assert.equal(await visible.count(), 2);
 });
+
+test('GlobalNav inbox icon works without legacy header classes or an ID', async (t) => {
+  const page = await previewPage(t);
+  await page.route('**/*', (route) => {
+    const body =
+      new URL(route.request().url()).pathname === '/notifications'
+        ? '<li class="notification-unread"><a href="/org/repo/issues/7">GlobalNav thread</a></li>'
+        : `<header class="GlobalNav">
+          <nav data-component="Breadcrumbs"><a href="/notifications">Notifications</a></nav>
+          <a role="menuitem" href="/notifications"><svg class="octicon-inbox" width="16" height="16"></svg>Notifications</a>
+          <a href="/notifications" aria-label="You have unread notifications" aria-describedby="inbox-tip">
+            <svg class="octicon octicon-inbox" width="16" height="16"></svg>
+          </a>
+          <span id="inbox-tip" role="tooltip">You have unread notifications G N</span>
+        </header>`;
+    return route.fulfill({ contentType: 'text/html', body });
+  });
+  await page.goto('https://github.com/org/repo');
+  const icon = page.locator('header a[aria-describedby]');
+  await page.locator('header a[aria-label][data-inbox-hover-count="1"]').waitFor();
+  assert.equal(await page.locator('[data-inbox-hover-count]').count(), 1);
+  for (const link of await page.locator('nav a, [role="menuitem"]').all()) {
+    await link.hover();
+    await link.press('ArrowDown');
+    await page.waitForTimeout(200);
+    assert.equal(await page.locator('section').count(), 0);
+  }
+  await icon.locator('svg').hover();
+  await page.getByText('GlobalNav thread').waitFor();
+  assert.equal(await page.locator('#inbox-tip').isVisible(), false);
+  await page.keyboard.press('Escape');
+  await icon.press('ArrowDown');
+  await page.getByText('GlobalNav thread').waitFor();
+  await page.keyboard.press('Escape');
+
+  // The header fallback should survive changes to Primer's classes and labels.
+  await page.mouse.move(500, 300);
+  await icon.evaluate((link) => {
+    link.removeAttribute('aria-label');
+    link.querySelector('svg').removeAttribute('class');
+    link.setAttribute('href', '/notifications?query=is%3Aunread');
+  });
+  await icon.locator('svg').hover();
+  await page.getByText('GlobalNav thread').waitFor();
+});

@@ -5,11 +5,17 @@ import { createPanel, row } from './panel';
 import { watchTooltip } from './tooltip';
 
 // The Notifications breadcrumb and navigation menus also link to /notifications.
+const inboxHref =
+  ':is([href="/notifications"], [href^="/notifications?"], [href="https://github.com/notifications"])';
 const selector = [
+  'a#global-nav-notifications-button',
   'a#AppHeader-notifications-button',
   'a#notification-indicator',
   'a[data-target~="notification-indicator.link"]',
-  'a.AppHeader-button:is([href="/notifications"], [href^="/notifications?"], [href="https://github.com/notifications"])',
+  `a.AppHeader-button${inboxHref}`,
+  // GlobalNav can omit the ID. Match header icons without relying on Primer classes or labels.
+  `:is(header, .GlobalNav, .AppHeader, [role="banner"]) a${inboxHref}:has(svg)` +
+    ':not([role="menuitem"], [role="menu"] a, [data-component="Breadcrumbs"] a, context-region-crumb a)',
 ].join(',');
 
 const syncBadge = installBadge(selector);
