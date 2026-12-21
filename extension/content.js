@@ -234,15 +234,10 @@
 
   // src/content.ts
   var selector = [
+    "a#AppHeader-notifications-button",
     "a#notification-indicator",
-    'a.AppHeader-button[href="/notifications"]',
-    ...["header", ".AppHeader", ".GlobalNav", '[role="banner"]'].flatMap(
-      (scope) => [
-        'a[href="/notifications"]',
-        'a[href^="/notifications?"]',
-        'a[href="https://github.com/notifications"]'
-      ].map((link) => scope + " " + link)
-    )
+    'a[data-target~="notification-indicator.link"]',
+    'a.AppHeader-button:is([href="/notifications"], [href^="/notifications?"], [href="https://github.com/notifications"])'
   ].join(",");
   var syncBadge = installBadge(selector);
   function inboxButton(target) {

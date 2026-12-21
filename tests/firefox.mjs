@@ -69,7 +69,7 @@ test(
       if (url === 'https://github.com/notifications') checks++;
       const body = inbox
         ? '<li class="notification-unread" data-notification-id="1"><a href="/org/repo/issues/7">Firefox thread</a></li>'
-        : '<header><a style="display:block;width:80px;height:30px" href="/notifications">Inbox</a></header>';
+        : '<header><a id="notification-indicator" style="display:block;width:80px;height:30px" href="/notifications">Inbox</a></header>';
       void send('network.provideResponse', {
         request: token,
         statusCode: 200,
