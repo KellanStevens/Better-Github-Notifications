@@ -22,7 +22,7 @@ function inboxButton(target: EventTarget | null) {
   return target instanceof Element ? target.closest<HTMLAnchorElement>(selector) : null;
 }
 
-const { host, root, refresh, more, status, rows, list, spinner } = createPanel();
+const { host, root, refresh, more, status, rows, list, spinner, showError, toast } = createPanel();
 let trigger: HTMLAnchorElement | null = null;
 let openTimer: number | undefined;
 let closeTimer: number | undefined;
@@ -32,6 +32,7 @@ let generation = 0;
 let loading = false;
 let pendingRefresh = false;
 let loadedPages = 0;
+let removalRevision = 0;
 const rendered = new Map<string, { item: InboxItem; element: HTMLElement }>();
 
 rows.addEventListener('click', (event) => {
@@ -43,7 +44,7 @@ function reconcile(items: InboxItem[], append: boolean) {
   const incoming = new Map(items.map((item) => [item.id, item]));
   if (!append) {
     for (const [id, entry] of rendered) {
-      if (!incoming.has(id)) {
+      if (!incoming.has(id) && !entry.element.hidden) {
         entry.element.remove();
         rendered.delete(id);
       }
@@ -53,6 +54,9 @@ function reconcile(items: InboxItem[], append: boolean) {
   for (const [id, item] of incoming) {
     const existing = rendered.get(id);
     if (append && existing) continue;
+    // A hidden row reserves its position until GitHub confirms the removal.
+    while (cursor?.hasAttribute('hidden')) cursor = cursor.nextElementSibling;
+    if (existing?.element.hidden) continue;
     let element = existing?.element;
     if (
       !element ||
@@ -80,21 +84,51 @@ async function act(id: string, action: Action) {
   if (!entry || !token || entry.element.hasAttribute('aria-busy')) return;
   const current = generation;
   const { element } = entry;
-  element.querySelector('.action-error')?.remove();
+  const removing = action === 'Mark as done' || action === 'Unsubscribe';
   element.setAttribute('aria-busy', 'true');
+  if (removing) {
+    const keyboard =
+      root.activeElement?.matches(':focus-visible') && element.contains(root.activeElement);
+    element.hidden = true;
+    if (keyboard) {
+      const links = [...rows.querySelectorAll<HTMLAnchorElement>('.entry:not([hidden]) > a')];
+      const following = links.find(
+        (link) => element.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      (following ?? links.at(-1) ?? refresh).focus({ preventScroll: true });
+    }
+    updateEmptyState();
+  }
   try {
     await submitAction(action, id, token);
-    if (current === generation) await load('refresh');
+    if (current !== generation) return;
+    if (removing) {
+      removalRevision++;
+      element.remove();
+      rendered.delete(id);
+    }
+    await load('refresh');
   } catch {
     if (current !== generation) return;
-    const error = document.createElement('div');
-    error.className = 'action-error';
-    error.setAttribute('role', 'alert');
-    error.textContent = 'Couldn’t update this notification. Refresh and try again.';
-    rendered.get(id)?.element.append(error);
+    if (removing) {
+      element.hidden = false;
+      updateEmptyState();
+    }
+    showError(
+      action === 'Mark as done'
+        ? 'Couldn’t mark as done. Notification restored.'
+        : action === 'Unsubscribe'
+          ? 'Couldn’t unsubscribe. Notification restored.'
+          : 'Couldn’t update this notification. Try again.',
+    );
   } finally {
     element.removeAttribute('aria-busy');
   }
+}
+
+function updateEmptyState() {
+  status.textContent =
+    rows.querySelector('.entry:not([hidden])') || next ? '' : 'You’re all caught up.';
 }
 
 async function load(mode: 'prefetch' | 'refresh' | 'more') {
@@ -106,6 +140,7 @@ async function load(mode: 'prefetch' | 'refresh' | 'more') {
   const url = append ? next : inboxURL;
   if (!url) return;
   const current = generation;
+  const revision = removalRevision;
   loading = true;
   refresh.disabled = more.disabled = true;
   spinner.hidden = false;
@@ -125,11 +160,13 @@ async function load(mode: 'prefetch' | 'refresh' | 'more') {
       items.push(...older.items);
       following = older.next;
     }
+    // A successful removal already queued a newer refresh.
+    if (revision !== removalRevision) return;
     reconcile(items, append);
     loadedPages = append ? loadedPages + 1 : visited.size;
     next = following && !visited.has(following) ? following : null;
     if (mode === 'refresh') syncBadge(items, Boolean(next));
-    status.textContent = rendered.size ? '' : 'You’re all caught up.';
+    updateEmptyState();
   } catch (error) {
     if (current !== generation) return;
     status.textContent = rendered.size
@@ -163,6 +200,7 @@ function checkAccount() {
   loadedPages = 0;
   next = null;
   more.hidden = true;
+  toast.remove();
   rows.replaceChildren();
   rendered.clear();
   list.scrollTop = 0;
@@ -246,7 +284,7 @@ document.addEventListener('keydown', (event) => {
   if (button && event.key === 'ArrowDown') {
     event.preventDefault();
     open(button);
-    root.querySelector<HTMLAnchorElement>('.row, footer a')?.focus();
+    root.querySelector<HTMLAnchorElement>('.entry:not([hidden]) .row, footer a')?.focus();
   } else if (trigger && event.key === 'Escape') {
     if (root.activeElement) trigger.focus();
     close();

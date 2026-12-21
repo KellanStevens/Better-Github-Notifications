@@ -10,6 +10,20 @@ export function createPanel() {
   style.textContent = styles;
   const panel = new DOMParser().parseFromString(markup, 'text/html');
   root.append(style, ...panel.body.children);
+  // Keep failures visible even if the pointer has already left the preview.
+  const toast = document.createElement('div');
+  toast.className = 'notification-toast';
+  const message = document.createElement('div');
+  message.setAttribute('role', 'alert');
+  toast.attachShadow({ mode: 'closed' }).append(style.cloneNode(true), message);
+  let toastTimer: number | undefined;
+  function showError(text: string) {
+    clearTimeout(toastTimer);
+    document.body.append(toast);
+    message.textContent = text;
+    toastTimer = setTimeout(() => toast.remove(), 5000);
+  }
+
   function get(id: string) {
     const element = root.getElementById(id);
     if (!element) throw new Error('Missing panel element ' + id);
@@ -23,6 +37,8 @@ export function createPanel() {
   return {
     host,
     root,
+    showError,
+    toast,
     refresh: button('refresh'),
     more: button('more'),
     status: get('status'),

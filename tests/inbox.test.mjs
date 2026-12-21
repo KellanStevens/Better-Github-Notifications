@@ -11,7 +11,7 @@ async function previewPage(t) {
   t.after(() => rm(dir, { recursive: true, force: true }));
   await cp('extension', dir, { recursive: true });
   const file = join(dir, 'content.js');
-  await writeFile(file, (await readFile(file, 'utf8')).replace(/mode: "closed"/, 'mode: "open"'));
+  await writeFile(file, (await readFile(file, 'utf8')).replace(/mode: "closed"/g, 'mode: "open"'));
   const browser = await chromium.launchPersistentContext('', {
     channel: 'chromium',
     executablePath: process.env.CHROMIUM,
@@ -280,9 +280,11 @@ test('hover and keyboard actions submit only the selected notification', async (
   assert.equal(await tip.textContent(), 'Mark as done');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
-  await first.getByRole('alert').waitFor();
+  await page.getByRole('alert').waitFor();
+  assert.equal(await first.isVisible(), true);
   assert.deepEqual(posts, [['/notifications/beta/unsubscribe', ['1'], 'unsubscribe-' + revision]]);
   fail = false;
+  await first.hover();
   await first.getByRole('button', { name: 'Save', exact: true }).click();
   await first.getByRole('button', { name: 'Unsave' }).hover();
   assert.equal(await tip.textContent(), 'Unsave');
@@ -294,6 +296,72 @@ test('hover and keyboard actions submit only the selected notification', async (
     posts.map((post) => post[0].split('/').pop()),
     ['unsubscribe', 'star', 'unstar', 'archive'],
   );
-  assert.equal(await page.locator('header a').getAttribute('data-inbox-hover-count'), '2');
+  await page.locator('header a[data-inbox-hover-count="2"]').waitFor();
   assert.equal(page.url(), 'https://github.com/org/repo');
+});
+
+test('optimistic removals survive refresh and roll back independently', async (t) => {
+  const page = await previewPage(t);
+  const pending = new Map();
+  let archived = false;
+  const thread = (id) => `<li data-notification-id="${id}">
+    <a href="/org/repo/issues/${id}">Thread ${id}</a>
+    <form method="post" action="/notifications/beta/${id === 2 ? 'unsubscribe' : 'archive'}">
+      <input type="hidden" name="authenticity_token" value="token">
+      <input type="hidden" name="notification_ids[]" value="${id}">
+    </form></li>`;
+  await page.route('**/*', async (route) => {
+    const request = route.request();
+    if (request.method() === 'POST') {
+      pending.set(new URLSearchParams(request.postData()).get('notification_ids[]'), route);
+      return;
+    }
+    const body =
+      new URL(request.url()).pathname === '/notifications'
+        ? (archived ? '' : thread(1)) + thread(2) + thread(3)
+        : '<header><a href="/notifications">Inbox</a></header>';
+    await route.fulfill({ contentType: 'text/html', body });
+  });
+  await page.goto('https://github.com/org/repo');
+  await page.locator('header a').hover();
+  const visible = page.locator('.row:visible');
+  const spinner = page.locator('#spinner');
+  await visible.first().waitFor();
+  await spinner.waitFor({ state: 'hidden' });
+  async function remove(name) {
+    const first = page.locator('.entry:visible').first();
+    await first.hover();
+    await first.getByRole('button', { name }).click();
+  }
+  await remove('Mark as done');
+  assert.equal(await visible.count(), 2);
+  await remove('Unsubscribe');
+  assert.equal(await visible.count(), 1);
+  await page.locator('#refresh').click();
+  await spinner.waitFor({ state: 'hidden' });
+  assert.match(await visible.innerText(), /Thread 3/);
+  archived = true;
+  await pending.get('1').fulfill({ status: 204 });
+  await page.getByText('Thread 1').waitFor({ state: 'detached' });
+  await spinner.waitFor({ state: 'hidden' });
+  assert.equal(await visible.count(), 1);
+  await pending.get('2').fulfill({ status: 422 });
+  const alert = page.getByRole('alert');
+  await alert.waitFor();
+  assert.match(await alert.innerText(), /Couldn’t unsubscribe/);
+  assert.match(await visible.first().innerText(), /Thread 2/);
+  assert.equal(await visible.count(), 2);
+  await remove('Unsubscribe');
+  await remove('Mark as done');
+  await page.getByText('You’re all caught up.').waitFor();
+  await pending.get('3').abort();
+  await page.getByText(/Couldn’t mark as done/).waitFor();
+  assert.match(await visible.innerText(), /Thread 3/);
+  await page.keyboard.press('Escape');
+  await page.locator('section').waitFor({ state: 'detached' });
+  await pending.get('2').fulfill({ status: 500 });
+  await page.getByText(/Couldn’t unsubscribe/).waitFor();
+  await page.locator('header a').hover();
+  await visible.first().waitFor();
+  assert.equal(await visible.count(), 2);
 });

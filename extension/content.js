@@ -167,7 +167,7 @@
   }
 
   // src/panel.css
-  var panel_default = ":host {\n  all: initial;\n  position: fixed;\n  z-index: 2147483647;\n  width: min(390px, calc(100vw - 24px));\n  color: var(--fgColor-default, #1f2328);\n  font:\n    14px/1.45 -apple-system,\n    BlinkMacSystemFont,\n    'Segoe UI',\n    sans-serif;\n  --muted: var(--fgColor-muted, #59636e);\n  --line: var(--borderColor-default, #d1d9e0);\n  --hover: var(--bgColor-muted, #f6f8fa);\n  --blue: var(--fgColor-accent, #0969da);\n}\nsection {\n  display: flex;\n  flex-direction: column;\n  max-height: inherit;\n  overflow: hidden;\n  background: var(--bgColor-overlay, var(--bgColor-default, #fff));\n  border: 1px solid var(--line);\n  border-radius: 13px;\n  box-shadow:\n    0 12px 36px #0003,\n    0 2px 6px #0001;\n  animation: show 0.14s ease-out;\n}\n@keyframes show {\n  from {\n    opacity: 0;\n    transform: translateY(-5px);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  section {\n    animation: none;\n  }\n}\nheader,\nfooter,\n.meta {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\nheader {\n  padding: 11px 14px 11px 16px;\n  border-bottom: 1px solid var(--line);\n  font-weight: 600;\n}\nbutton,\na {\n  font: inherit;\n  color: inherit;\n  cursor: pointer;\n  background: none;\n  border: 0;\n  text-decoration: none;\n}\nbutton {\n  border-radius: 6px;\n  padding: 6px 10px;\n  font-size: 12px;\n  font-weight: 500;\n}\nbutton:hover,\na:hover {\n  background: var(--hover);\n}\n:focus-visible {\n  outline: 2px solid var(--blue);\n  outline-offset: -2px;\n}\n#refresh {\n  margin-left: auto;\n  display: flex;\n  padding: 6px;\n  color: var(--muted);\n}\n#refresh:disabled {\n  opacity: 0.5;\n  cursor: wait;\n}\n#list {\n  overflow: auto;\n  overscroll-behavior: contain;\n}\n.row {\n  display: block;\n  padding: 12px 16px 12px 28px;\n  position: relative;\n  overflow-wrap: anywhere;\n}\n.entry + .entry {\n  border-top: 1px solid var(--borderColor-muted, var(--line));\n}\n.meta {\n  color: var(--muted);\n  font-size: 12px;\n  margin-bottom: 3px;\n}\n.context {\n  white-space: nowrap;\n  text-overflow: ellipsis;\n  overflow: hidden;\n}\ntime {\n  margin-left: auto;\n  white-space: nowrap;\n}\n.unread {\n  font-weight: 600;\n}\n.unread .meta {\n  font-weight: 400;\n}\n.unread::before {\n  content: '';\n  position: absolute;\n  left: 11px;\n  top: 17px;\n  width: 8px;\n  height: 8px;\n  border-radius: 50%;\n  background: var(--bgColor-accent-emphasis, #0969da);\n}\n#status {\n  text-align: center;\n  color: var(--muted);\n  font-size: 13px;\n  padding: 25px 14px;\n}\n#status:empty {\n  display: none;\n}\nfooter {\n  border-top: 1px solid var(--line);\n  justify-content: center;\n  font-size: 13px;\n  color: var(--blue);\n  font-weight: 500;\n}\nfooter a {\n  padding: 12px;\n  text-align: center;\n  flex: 1;\n}\n#more {\n  width: 100%;\n  color: var(--blue);\n  padding: 12px;\n}\n#spinner {\n  width: 11px;\n  height: 11px;\n  border: 2px solid var(--line);\n  border-top-color: var(--blue);\n  border-radius: 50%;\n  animation: spin 0.75s linear infinite;\n}\n@keyframes spin {\n  to {\n    transform: rotate(360deg);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  #spinner {\n    animation: none;\n  }\n}\n\n.entry {\n  position: relative;\n}\n.entry:hover,\n.entry:focus-within {\n  background: var(--hover);\n}\n.actions {\n  display: flex;\n  opacity: 0;\n  pointer-events: none;\n  position: absolute;\n  top: 6px;\n  right: 12px;\n  gap: 4px;\n}\n.entry:is(:hover, :focus-within, [aria-busy]) {\n  .actions {\n    opacity: 1;\n    pointer-events: auto;\n  }\n  &:has(.actions) .meta {\n    padding-right: 90px;\n  }\n  &:has(.actions) time {\n    display: none;\n  }\n}\n.actions button {\n  position: relative;\n  display: grid;\n  place-items: center;\n  padding: 5px;\n  color: var(--muted);\n  background: color-mix(in srgb, currentColor 10%, transparent);\n}\n.actions button:hover {\n  color: var(--fgColor-default, #1f2328);\n  background: color-mix(in srgb, currentColor 18%, transparent);\n}\n.action-tip {\n  display: none;\n  position: absolute;\n  top: calc(100% + 4px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 1;\n  padding: 5px 8px;\n  border-radius: 6px;\n  background: var(--bgColor-emphasis, #3d444d);\n  color: var(--fgColor-onEmphasis, #fff);\n  white-space: nowrap;\n  pointer-events: none;\n}\n.action-tip.above {\n  top: auto;\n  bottom: calc(100% + 4px);\n}\n.actions button:last-child .action-tip {\n  left: auto;\n  right: -6px;\n  transform: none;\n}\n.actions button:hover .action-tip,\n#rows:not(:has(.actions button:hover)) button:focus-visible .action-tip {\n  display: block;\n}\n.actions svg {\n  width: 16px;\n  height: 16px;\n  stroke: currentColor;\n  fill: none;\n  stroke-width: 1.5;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n}\n.entry[aria-busy] button {\n  cursor: wait;\n  opacity: 0.5;\n}\n.action-error {\n  padding: 0 16px 8px 28px;\n  font-size: 12px;\n  color: var(--fgColor-danger, #cf222e);\n}\n";
+  var panel_default = ":host {\n  all: initial;\n  position: fixed;\n  z-index: 2147483647;\n  width: min(390px, calc(100vw - 24px));\n  color: var(--fgColor-default, #1f2328);\n  font:\n    14px/1.45 -apple-system,\n    BlinkMacSystemFont,\n    'Segoe UI',\n    sans-serif;\n  --muted: var(--fgColor-muted, #59636e);\n  --line: var(--borderColor-default, #d1d9e0);\n  --hover: var(--bgColor-muted, #f6f8fa);\n  --blue: var(--fgColor-accent, #0969da);\n}\nsection {\n  display: flex;\n  flex-direction: column;\n  max-height: inherit;\n  overflow: hidden;\n  background: var(--bgColor-overlay, var(--bgColor-default, #fff));\n  border: 1px solid var(--line);\n  border-radius: 13px;\n  box-shadow:\n    0 12px 36px #0003,\n    0 2px 6px #0001;\n  animation: show 0.14s ease-out;\n}\n@keyframes show {\n  from {\n    opacity: 0;\n    transform: translateY(-5px);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  section {\n    animation: none;\n  }\n}\nheader,\nfooter,\n.meta {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\nheader {\n  padding: 11px 14px 11px 16px;\n  border-bottom: 1px solid var(--line);\n  font-weight: 600;\n}\nbutton,\na {\n  font: inherit;\n  color: inherit;\n  cursor: pointer;\n  background: none;\n  border: 0;\n  text-decoration: none;\n}\nbutton {\n  border-radius: 6px;\n  padding: 6px 10px;\n  font-size: 12px;\n  font-weight: 500;\n}\nbutton:hover,\na:hover {\n  background: var(--hover);\n}\n:focus-visible {\n  outline: 2px solid var(--blue);\n  outline-offset: -2px;\n}\n#refresh {\n  margin-left: auto;\n  display: flex;\n  padding: 6px;\n  color: var(--muted);\n}\n#refresh:disabled {\n  opacity: 0.5;\n  cursor: wait;\n}\n#list {\n  overflow: auto;\n  overscroll-behavior: contain;\n}\n.row {\n  display: block;\n  padding: 12px 16px 12px 28px;\n  position: relative;\n  overflow-wrap: anywhere;\n}\n.entry + .entry {\n  border-top: 1px solid var(--borderColor-muted, var(--line));\n}\n.meta {\n  color: var(--muted);\n  font-size: 12px;\n  margin-bottom: 3px;\n}\n.context {\n  white-space: nowrap;\n  text-overflow: ellipsis;\n  overflow: hidden;\n}\ntime {\n  margin-left: auto;\n  white-space: nowrap;\n}\n.unread {\n  font-weight: 600;\n}\n.unread .meta {\n  font-weight: 400;\n}\n.unread::before {\n  content: '';\n  position: absolute;\n  left: 11px;\n  top: 17px;\n  width: 8px;\n  height: 8px;\n  border-radius: 50%;\n  background: var(--bgColor-accent-emphasis, #0969da);\n}\n#status {\n  text-align: center;\n  color: var(--muted);\n  font-size: 13px;\n  padding: 25px 14px;\n}\n#status:empty {\n  display: none;\n}\nfooter {\n  border-top: 1px solid var(--line);\n  justify-content: center;\n  font-size: 13px;\n  color: var(--blue);\n  font-weight: 500;\n}\nfooter a {\n  padding: 12px;\n  text-align: center;\n  flex: 1;\n}\n#more {\n  width: 100%;\n  color: var(--blue);\n  padding: 12px;\n}\n#spinner {\n  width: 11px;\n  height: 11px;\n  border: 2px solid var(--line);\n  border-top-color: var(--blue);\n  border-radius: 50%;\n  animation: spin 0.75s linear infinite;\n}\n@keyframes spin {\n  to {\n    transform: rotate(360deg);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  #spinner {\n    animation: none;\n  }\n}\n\n.entry {\n  position: relative;\n}\n.entry:hover,\n.entry:focus-within {\n  background: var(--hover);\n}\n.actions {\n  display: flex;\n  opacity: 0;\n  pointer-events: none;\n  position: absolute;\n  top: 6px;\n  right: 12px;\n  gap: 4px;\n}\n.entry:is(:hover, :focus-within, [aria-busy]) {\n  .actions {\n    opacity: 1;\n    pointer-events: auto;\n  }\n  &:has(.actions) .meta {\n    padding-right: 90px;\n  }\n  &:has(.actions) time {\n    display: none;\n  }\n}\n.actions button {\n  position: relative;\n  display: grid;\n  place-items: center;\n  padding: 5px;\n  color: var(--muted);\n  background: color-mix(in srgb, currentColor 10%, transparent);\n}\n.actions button:hover {\n  color: var(--fgColor-default, #1f2328);\n  background: color-mix(in srgb, currentColor 18%, transparent);\n}\n.action-tip {\n  display: none;\n  position: absolute;\n  top: calc(100% + 4px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 1;\n  padding: 5px 8px;\n  border-radius: 6px;\n  background: var(--bgColor-emphasis, #3d444d);\n  color: var(--fgColor-onEmphasis, #fff);\n  white-space: nowrap;\n  pointer-events: none;\n}\n.action-tip.above {\n  top: auto;\n  bottom: calc(100% + 4px);\n}\n.actions button:last-child .action-tip {\n  left: auto;\n  right: -6px;\n  transform: none;\n}\n.actions button:hover .action-tip,\n#rows:not(:has(.actions button:hover)) button:focus-visible .action-tip {\n  display: block;\n}\n.actions svg {\n  width: 16px;\n  height: 16px;\n  stroke: currentColor;\n  fill: none;\n  stroke-width: 1.5;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n}\n.entry[aria-busy] button {\n  cursor: wait;\n  opacity: 0.5;\n}\n:host(.notification-toast) {\n  bottom: 24px;\n  left: 50%;\n  transform: translateX(-50%);\n  pointer-events: none;\n}\n[role='alert'] {\n  background: var(--bgColor-overlay, var(--bgColor-default, #fff));\n  border: 1px solid var(--borderColor-danger-emphasis, #cf222e);\n  border-radius: 8px;\n  box-shadow: 0 4px 16px #0003;\n  padding: 12px 16px;\n  text-align: center;\n}\n";
 
   // src/panel.html
   var panel_default2 = '<section aria-label="GitHub notifications" role="region">\n  <header>\n    Notifications\n    <span id="spinner" hidden role="status" aria-label="Checking notifications"></span>\n    <button id="refresh" aria-label="Refresh notifications" title="Refresh">\n      <svg\n        width="16"\n        height="16"\n        viewBox="0 0 16 16"\n        fill="none"\n        stroke="currentColor"\n        stroke-width="1.6"\n        stroke-linecap="round"\n        stroke-linejoin="round"\n      >\n        <path d="M14 2v4h-4M14 6A6 6 0 1 0 14 10" />\n      </svg>\n    </button>\n  </header>\n  <div id="list">\n    <div id="rows"></div>\n    <div id="status" role="status"></div>\n    <button hidden id="more">Load more</button>\n  </div>\n  <footer><a href="/notifications">View all notifications \u2192</a></footer>\n</section>\n';
@@ -180,6 +180,18 @@
     style.textContent = panel_default;
     const panel = new DOMParser().parseFromString(panel_default2, "text/html");
     root2.append(style, ...panel.body.children);
+    const toast2 = document.createElement("div");
+    toast2.className = "notification-toast";
+    const message = document.createElement("div");
+    message.setAttribute("role", "alert");
+    toast2.attachShadow({ mode: "closed" }).append(style.cloneNode(true), message);
+    let toastTimer;
+    function showError2(text) {
+      clearTimeout(toastTimer);
+      document.body.append(toast2);
+      message.textContent = text;
+      toastTimer = setTimeout(() => toast2.remove(), 5e3);
+    }
     function get(id) {
       const element = root2.getElementById(id);
       if (!element) throw new Error("Missing panel element " + id);
@@ -193,6 +205,8 @@
     return {
       host: host2,
       root: root2,
+      showError: showError2,
+      toast: toast2,
       refresh: button("refresh"),
       more: button("more"),
       status: get("status"),
@@ -333,7 +347,7 @@
   function inboxButton(target) {
     return target instanceof Element ? target.closest(selector) : null;
   }
-  var { host, root, refresh, more, status, rows, list, spinner } = createPanel();
+  var { host, root, refresh, more, status, rows, list, spinner, showError, toast } = createPanel();
   var trigger = null;
   var openTimer;
   var closeTimer;
@@ -343,6 +357,7 @@
   var loading = false;
   var pendingRefresh = false;
   var loadedPages = 0;
+  var removalRevision = 0;
   var rendered = /* @__PURE__ */ new Map();
   rows.addEventListener("click", (event) => {
     if (event.target instanceof Element && event.target.closest("a")) close();
@@ -351,7 +366,7 @@
     const incoming = new Map(items.map((item) => [item.id, item]));
     if (!append) {
       for (const [id, entry] of rendered) {
-        if (!incoming.has(id)) {
+        if (!incoming.has(id) && !entry.element.hidden) {
           entry.element.remove();
           rendered.delete(id);
         }
@@ -361,6 +376,8 @@
     for (const [id, item] of incoming) {
       const existing = rendered.get(id);
       if (append && existing) continue;
+      while (cursor?.hasAttribute("hidden")) cursor = cursor.nextElementSibling;
+      if (existing?.element.hidden) continue;
       let element = existing?.element;
       if (!element || !existing || JSON.stringify(existing.item) !== JSON.stringify(item) || [...existing.item.actions.keys()].join() !== [...item.actions.keys()].join()) {
         element = row(item, (action) => void act(id, action));
@@ -381,21 +398,44 @@
     if (!entry || !token || entry.element.hasAttribute("aria-busy")) return;
     const current = generation;
     const { element } = entry;
-    element.querySelector(".action-error")?.remove();
+    const removing = action === "Mark as done" || action === "Unsubscribe";
     element.setAttribute("aria-busy", "true");
+    if (removing) {
+      const keyboard = root.activeElement?.matches(":focus-visible") && element.contains(root.activeElement);
+      element.hidden = true;
+      if (keyboard) {
+        const links = [...rows.querySelectorAll(".entry:not([hidden]) > a")];
+        const following = links.find(
+          (link) => element.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING
+        );
+        (following ?? links.at(-1) ?? refresh).focus({ preventScroll: true });
+      }
+      updateEmptyState();
+    }
     try {
       await submitAction(action, id, token);
-      if (current === generation) await load("refresh");
+      if (current !== generation) return;
+      if (removing) {
+        removalRevision++;
+        element.remove();
+        rendered.delete(id);
+      }
+      await load("refresh");
     } catch {
       if (current !== generation) return;
-      const error = document.createElement("div");
-      error.className = "action-error";
-      error.setAttribute("role", "alert");
-      error.textContent = "Couldn\u2019t update this notification. Refresh and try again.";
-      rendered.get(id)?.element.append(error);
+      if (removing) {
+        element.hidden = false;
+        updateEmptyState();
+      }
+      showError(
+        action === "Mark as done" ? "Couldn\u2019t mark as done. Notification restored." : action === "Unsubscribe" ? "Couldn\u2019t unsubscribe. Notification restored." : "Couldn\u2019t update this notification. Try again."
+      );
     } finally {
       element.removeAttribute("aria-busy");
     }
+  }
+  function updateEmptyState() {
+    status.textContent = rows.querySelector(".entry:not([hidden])") || next ? "" : "You\u2019re all caught up.";
   }
   async function load(mode) {
     if (loading) {
@@ -406,6 +446,7 @@
     const url = append ? next : inboxURL;
     if (!url) return;
     const current = generation;
+    const revision = removalRevision;
     loading = true;
     refresh.disabled = more.disabled = true;
     spinner.hidden = false;
@@ -424,11 +465,12 @@
         items.push(...older.items);
         following = older.next;
       }
+      if (revision !== removalRevision) return;
       reconcile(items, append);
       loadedPages = append ? loadedPages + 1 : visited.size;
       next = following && !visited.has(following) ? following : null;
       if (mode === "refresh") syncBadge(items, Boolean(next));
-      status.textContent = rendered.size ? "" : "You\u2019re all caught up.";
+      updateEmptyState();
     } catch (error) {
       if (current !== generation) return;
       status.textContent = rendered.size ? "Couldn\u2019t refresh. Showing saved notifications." : error instanceof InboxError ? error.message : "Couldn\u2019t load notifications. Try refreshing.";
@@ -457,6 +499,7 @@
     loadedPages = 0;
     next = null;
     more.hidden = true;
+    toast.remove();
     rows.replaceChildren();
     rendered.clear();
     list.scrollTop = 0;
@@ -529,7 +572,7 @@
     if (button && event.key === "ArrowDown") {
       event.preventDefault();
       open(button);
-      root.querySelector(".row, footer a")?.focus();
+      root.querySelector(".entry:not([hidden]) .row, footer a")?.focus();
     } else if (trigger && event.key === "Escape") {
       if (root.activeElement) trigger.focus();
       close();
