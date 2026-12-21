@@ -2,6 +2,10 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { zipSync } from 'fflate';
 
 const manifest = JSON.parse(await readFile('extension/manifest.json', 'utf8'));
+const pkg = JSON.parse(await readFile('package.json', 'utf8'));
+if (manifest.version !== pkg.version) {
+  throw new Error('Versions in package.json and extension/manifest.json must match.');
+}
 const files = [
   'manifest.json',
   ...Object.values(manifest.icons),

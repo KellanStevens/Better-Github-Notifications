@@ -47,15 +47,9 @@ jobs:
         if: steps.changes.outputs.docs != 'true'
         uses: KellanStevens/ci/actions/setup-npm@1e22cee1fb15aed8b61d0d48a2e5c9c421c3e702
 
-      - name: Check formatting, build and verify tracked extension files
+      - name: Check code, unit tests and extension packages
         if: matrix.check == 'Build'
-        run: |
-          npx prettier --check src tests scripts
-          npm run icons
-          npm run package
-          git diff --exit-code -- extension
-          unzip -t dist/better-github-notifications.zip
-          unzip -t dist/better-github-notifications-firefox.zip
+        run: npm run check
 
       - name: Test the unpacked extension in Chromium
         if: matrix.check == 'Chromium' && steps.changes.outputs.docs != 'true'
