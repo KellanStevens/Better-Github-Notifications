@@ -1,5 +1,8 @@
+import { readActions } from './actions';
+
 export interface InboxItem {
   id: string;
+  actions: ReturnType<typeof readActions>;
   href: string;
   title: string;
   context: string;
@@ -28,7 +31,7 @@ function githubLink(anchor: Element | null): URL | undefined {
 }
 
 function parseInbox(html: string): InboxPage {
-  // Keep fetched markup inert. Only plain text and validated links reach the panel.
+  // Keep fetched markup inert. Never insert fetched elements into the panel.
   const page = new DOMParser().parseFromString(html, 'text/html');
   const rows = page.querySelectorAll<HTMLElement>(
     '.notifications-list-item, li[data-notification-id], .notification-read, .notification-unread',
@@ -44,6 +47,7 @@ function parseInbox(html: string): InboxPage {
       clean(row.querySelector('.markdown-title, .notification-list-item-title')) || clean(link);
     if (!url || !title) throw new InboxError('GitHub’s inbox format has changed.');
     items.push({
+      actions: readActions(row),
       id: row.dataset.notificationId || url.href,
       href: url.href,
       title,

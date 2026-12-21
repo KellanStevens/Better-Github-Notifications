@@ -54,7 +54,12 @@ test(
         socket.send(JSON.stringify({ id, method, params }));
       });
     }
+    const saveForm = `<form method="post" action="/notifications/beta/star">
+      <input type="hidden" name="notification_ids[]" value="1">
+      <input type="hidden" name="authenticity_token" value="token">
+    </form>`;
     let checks = 0;
+    const posts = [];
     socket.onmessage = ({ data }) => {
       const msg = JSON.parse(data);
       const request = pending.get(msg.id);
@@ -65,6 +70,7 @@ test(
       }
       if (msg.method !== 'network.beforeRequestSent' || !msg.params.isBlocked) return;
       const { url, request: token } = msg.params.request;
+      if (msg.params.request.method === 'POST') posts.push(url);
       const inbox = url.includes('/notifications');
       if (url === 'https://github.com/notifications') checks++;
       const body = inbox
@@ -74,7 +80,10 @@ test(
         request: token,
         statusCode: 200,
         headers: [{ name: 'Content-Type', value: { type: 'string', value: 'text/html' } }],
-        body: { type: 'string', value: body },
+        body: {
+          type: 'string',
+          value: inbox && !posts.length ? body.replace('</li>', saveForm + '</li>') : body,
+        },
       });
     };
     await send('session.new', { capabilities: {} });
@@ -124,6 +133,25 @@ test(
     await waitFor('document.body.lastElementChild.offsetHeight > 100');
     await waitFor(`document.body.lastElementChild.tagName==='DIV'`);
     await waitForChecks(2);
+    // Move across the thread to its Save button in the packaged closed shadow root.
+    await send('input.performActions', {
+      context,
+      actions: [
+        {
+          type: 'pointer',
+          id: 'mouse',
+          actions: [
+            { type: 'pointerMove', x: 160, y: 120 },
+            { type: 'pointerMove', x: 376, y: 116 },
+            { type: 'pointerDown', button: 0 },
+            { type: 'pointerUp', button: 0 },
+          ],
+        },
+      ],
+    });
+    await waitForChecks(3);
+    assert.deepEqual(posts, ['https://github.com/notifications/beta/star']);
+
     await send('input.performActions', {
       context,
       actions: [
